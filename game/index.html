@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lantern Tide — a golden-hour fishing day</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:#10131f; font-family: Georgia, 'Times New Roman', serif; overflow:hidden; }
+  #wrap { position:relative; width:1280px; height:720px; margin:0 auto; }
+  canvas { display:block; }
+  .hud { position:absolute; color:#fff7e6; text-shadow:0 1px 3px rgba(0,0,0,.7); }
+  #topbar { top:0; left:0; right:0; height:52px; display:flex; align-items:center; gap:26px;
+    padding:0 22px; background:linear-gradient(180deg, rgba(16,14,34,.82), rgba(16,14,34,0)); }
+  #title { font-size:24px; letter-spacing:2px; color:#ffd98a; }
+  #title small { font-size:12px; letter-spacing:3px; color:#ffe9bd; display:block; margin-top:-4px;}
+  .stat { font-size:17px; } .stat b { color:#ffd98a; font-size:20px; }
+  .stat span { opacity:.85; font-size:13px; letter-spacing:1px; text-transform:uppercase; }
+  #phase { margin-left:auto; text-align:right; font-size:17px; }
+  #phase small { display:block; font-size:12px; letter-spacing:2px; opacity:.85; }
+  #log { left:16px; bottom:16px; width:300px; background:rgba(20,17,40,.78); border:1px solid rgba(255,217,138,.45);
+    border-radius:12px; padding:12px 16px; backdrop-filter: blur(2px); }
+  #log h3 { font-size:14px; letter-spacing:3px; color:#ffd98a; margin-bottom:7px; font-weight:normal; }
+  #log ul { list-style:none; font-size:15px; line-height:1.5; }
+  #log li { display:flex; justify-content:space-between; }
+  #log li .v { color:#ffd98a; }
+  #log .total { border-top:1px solid rgba(255,217,138,.4); margin-top:7px; padding-top:7px;
+    display:flex; justify-content:space-between; font-size:17px; }
+  #log .total b { color:#ffd98a; }
+  #hint { right:18px; bottom:16px; text-align:right; font-size:14px; line-height:1.65; opacity:.95; }
+  #hint b { color:#ffd98a; background:rgba(20,17,40,.7); border:1px solid rgba(255,217,138,.5);
+    border-radius:5px; padding:0 7px; font-family:inherit; }
+  #prompt { left:0; right:0; top:96px; text-align:center; font-size:30px; letter-spacing:1px; color:#fff3d6; }
+  #prompt small { display:block; font-size:16px; letter-spacing:2px; opacity:.9; margin-top:4px; }
+  #card { left:50%; top:120px; transform:translateX(-50%); width:380px; text-align:center;
+    background:linear-gradient(180deg, rgba(34,26,58,.94), rgba(20,17,40,.94));
+    border:2px solid #ffd98a; border-radius:18px; padding:18px 24px 20px; display:none;
+    box-shadow:0 18px 50px rgba(0,0,0,.55); }
+  #card .rare { letter-spacing:4px; font-size:13px; color:#ffd98a; }
+  #card h2 { font-size:32px; color:#fff7e6; margin:2px 0 0; font-weight:normal; }
+  #card .meta { font-size:17px; opacity:.92; margin-top:4px; }
+  #card .worth { font-size:24px; color:#ffd98a; margin-top:8px; }
+  #card .count { font-size:14px; letter-spacing:2px; opacity:.85; margin-top:6px; }
+  #shop { left:50%; top:86px; transform:translateX(-50%); width:620px; display:none;
+    background:linear-gradient(180deg, rgba(34,26,58,.96), rgba(18,15,38,.96));
+    border:2px solid rgba(255,217,138,.75); border-radius:18px; padding:20px 28px 24px;
+    box-shadow:0 18px 50px rgba(0,0,0,.6); }
+  #shop h2 { font-size:26px; color:#ffd98a; font-weight:normal; letter-spacing:2px; }
+  #shop .sub { font-size:14px; opacity:.85; margin-bottom:12px; }
+  #shop .row { display:flex; align-items:center; gap:14px; padding:9px 10px; border-radius:10px; font-size:16px; }
+  #shop .row.sel { background:rgba(255,217,138,.16); outline:1px solid rgba(255,217,138,.6); }
+  #shop .row .nm { flex:1; } #shop .row .ds { display:block; font-size:13px; opacity:.8; }
+  #shop .row .pr { color:#ffd98a; font-size:18px; } #shop .row .own { color:#9fe8b0; font-size:14px; letter-spacing:1px; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="cv" width="1280" height="720"></canvas>
+  <div class="hud" id="topbar">
+    <div id="title">LANTERN TIDE<small>A GOLDEN-HOUR FISHING DAY</small></div>
+    <div class="stat"><span>Spot</span><br><b id="spotName">Lantern Pier</b></div>
+    <div class="stat"><span>Caught</span><br><b id="caught">0</b></div>
+    <div class="stat"><span>Coins</span><br><b id="coins">0</b></div>
+    <div class="stat"><span>Gear</span><br><b id="gear">Bamboo Rod</b></div>
+    <div id="phase"><span id="phaseName">Dawn</span><small id="castsLeft">CASTS LEFT 18</small></div>
+  </div>
+  <div class="hud" id="prompt"></div>
+  <div class="hud" id="log">
+    <h3>DAY LEDGER</h3>
+    <ul id="logList"><li><span>No catch yet — the lanterns are lit.</span></li></ul>
+    <div class="total"><span>Day's worth</span><b id="dayWorth">0 coins</b></div>
+  </div>
+  <div class="hud" id="hint">
+    <b>Hold SPACE</b> charge cast · release to throw<br>
+    <b>SPACE</b> strike on the splash · hold to reel, ease off in the red<br>
+    <b>1 2 3</b> spots · <b>B</b> tackle shop · <b>M</b> sound
+  </div>
+  <div class="hud" id="card">
+    <div class="rare" id="cardRare">CAUGHT!</div>
+    <canvas id="cardFish" width="300" height="130"></canvas>
+    <h2 id="cardName">Ember Koi</h2>
+    <div class="meta" id="cardMeta">42 cm · Lantern Pier</div>
+    <div class="worth" id="cardWorth">+38 coins</div>
+    <div class="count" id="cardCount">CATCH #1 OF THE DAY</div>
+  </div>
+  <div class="hud" id="shop">
+    <h2>The Lantern Tackle Stall</h2>
+    <div class="sub">Arrow keys to browse · ENTER to buy · B or ESC to close · <span id="shopCoins"></span></div>
+    <div id="shopRows"></div>
+  </div>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
